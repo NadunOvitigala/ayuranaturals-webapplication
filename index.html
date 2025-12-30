@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ayura Naturals – Patient Records</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= HEADER WITH LOGO ================= -->
+<div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+  <img src="logo.png" alt="Ayura Naturals Logo" style="height:100px;">
+  <h1>Ayura Naturals Medical Center</h1>
+</div>
+
+<!-- ================= ADD PATIENT ================= -->
+<div class="card">
+  <h3>Add Patient</h3>
+
+  <input id="nic" placeholder="National ID (NIC)">
+  <input id="name" placeholder="Name">
+  <input id="age" type="number" placeholder="Age">
+  <input id="address" placeholder="Address">
+  <input id="gender" placeholder="Gender">
+  <input id="phone" placeholder="Phone">
+  <textarea id="diagnosis" placeholder="Diagnosis"></textarea>
+
+  <button onclick="addPatient()">Save</button>
+</div>
+
+<!-- ================= SEARCH ================= -->
+<div class="card">
+  <h3>Search by NIC</h3>
+
+  <input id="searchNic" placeholder="Enter NIC">
+  <button onclick="searchByNIC()">Search</button>
+</div>
+
+<!-- ================= PATIENT LIST ================= -->
+<div class="card">
+  <h3>Patients</h3>
+
+  <button onclick="exportPatients()" style="margin-bottom:10px;">
+    Export All Patients (CSV)
+  </button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>NIC</th>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Gender</th>
+        <th>Phone</th>
+        <th>Address</th>
+        <th>Diagnosis</th>
+        <th>Created At</th>
+      </tr>
+    </thead>
+    <tbody id="patients">
+      <!-- Data loaded by script.js -->
+    </tbody>
+  </table>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
