@@ -2,17 +2,12 @@ import json
 import uuid
 from datetime import datetime
 import boto3
-import logging
 from decimal import Decimal
-
-logger = logging.getLogger()
-logger.setLevel(logging.INFO)
 
 dynamodb = boto3.resource("dynamodb")
 table = dynamodb.Table("AyuraNaturalsPatients")
 
-
-# 🔹 Convert DynamoDB Decimal to int/float
+# ---------------- DECIMAL FIX ----------------
 def decimal_to_native(obj):
     if isinstance(obj, list):
         return [decimal_to_native(i) for i in obj]
@@ -22,28 +17,27 @@ def decimal_to_native(obj):
         return int(obj) if obj % 1 == 0 else float(obj)
     return obj
 
-
 def response(status, body):
     return {
         "statusCode": status,
         "headers": {
-            "Content-Type": "application/json",
-            "Access-Control-Allow-Origin": "*"
+            "Access-Control-Allow-Origin": "*",
+            "Content-Type": "application/json"
         },
-        # ✅ FIX: safely serialize DynamoDB data
         "body": json.dumps(decimal_to_native(body))
     }
 
-
+# ---------------- MAIN HANDLER ----------------
 def lambda_handler(event, context):
-    logger.info("Event: %s", event)
-
-    method = event.get("httpMethod")
+    method = event["httpMethod"]
     params = event.get("queryStringParameters") or {}
 
     try:
         if method == "POST":
             return create_patient(event)
+
+        if method == "PUT":
+            return update_patient(event)
 
         if method == "GET":
             if "nic" in params:
@@ -51,27 +45,18 @@ def lambda_handler(event, context):
             return list_patients()
 
         if method == "DELETE":
-            if "nic" in params:
-                return delete_by_nic(params["nic"])
-            return response(400, {"message": "NIC is required"})
+            if "nic" not in params:
+                return response(400, {"message": "NIC is required"})
+            return delete_by_nic(params["nic"])
 
-        return response(400, {"message": "Unsupported method"})
+        return response(400, {"message": "Invalid request"})
 
     except Exception as e:
-        logger.error("Unhandled error", exc_info=True)
         return response(500, {"error": str(e)})
 
-
+# ---------------- CREATE ----------------
 def create_patient(event):
-    if not event.get("body"):
-        return response(400, {"message": "Request body missing"})
-
     data = json.loads(event["body"])
-
-    required = ["nic", "name", "age", "gender", "phone"]
-    for field in required:
-        if field not in data or not data[field]:
-            return response(400, {"message": f"{field} is required"})
 
     item = {
         "patient_id": str(uuid.uuid4()),
@@ -88,33 +73,70 @@ def create_patient(event):
     table.put_item(Item=item)
     return response(201, item)
 
-
+# ---------------- LIST ALL ----------------
 def list_patients():
     res = table.scan()
     return response(200, res.get("Items", []))
 
-
+# ---------------- SEARCH BY NIC ----------------
 def search_by_nic(nic):
-    res = table.query(
-        IndexName="nic-index",
-        KeyConditionExpression="nic = :n",
+    res = table.scan(
+        FilterExpression="nic = :n",
         ExpressionAttributeValues={":n": nic}
     )
     return response(200, res.get("Items", []))
 
+# ---------------- UPDATE ----------------
+def update_patient(event):
+    data = json.loads(event["body"])
 
+    res = table.scan(
+        FilterExpression="nic = :n",
+        ExpressionAttributeValues={":n": data["nic"]}
+    )
+
+    if not res["Items"]:
+        return response(404, {"message": "Patient not found"})
+
+    patient_id = res["Items"][0]["patient_id"]
+
+    table.update_item(
+        Key={"patient_id": patient_id},
+        UpdateExpression="""
+            SET #n=:name,
+                age=:age,
+                gender=:gender,
+                phone=:phone,
+                address=:address,
+                diagnosis=:diagnosis
+        """,
+        ExpressionAttributeNames={
+            "#n": "name"
+        },
+        ExpressionAttributeValues={
+            ":name": data["name"],
+            ":age": int(data["age"]),
+            ":gender": data["gender"],
+            ":phone": data["phone"],
+            ":address": data.get("address", ""),
+            ":diagnosis": data.get("diagnosis", "")
+        }
+    )
+
+    return response(200, {"message": "Patient updated successfully"})
+
+# ---------------- DELETE ----------------
 def delete_by_nic(nic):
-    res = table.query(
-        IndexName="nic-index",
-        KeyConditionExpression="nic = :n",
+    res = table.scan(
+        FilterExpression="nic = :n",
         ExpressionAttributeValues={":n": nic}
     )
 
-    items = res.get("Items", [])
-    if not items:
-        return response(404, {"message": "No patient found"})
+    if not res["Items"]:
+        return response(404, {"message": "Patient not found"})
 
-    for item in items:
-        table.delete_item(Key={"patient_id": item["patient_id"]})
+    table.delete_item(
+        Key={"patient_id": res["Items"][0]["patient_id"]}
+    )
 
-    return response(200, {"message": "Patient deleted"})
+    return response(200, {"message": "Patient deleted successfully"})

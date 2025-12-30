@@ -7,15 +7,15 @@
 </head>
 <body>
 
-<!-- ================= HEADER WITH LOGO ================= -->
+<!-- ================= HEADER ================= -->
 <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
   <img src="logo.png" alt="Ayura Naturals Logo" style="height:100px;">
   <h1>Ayura Naturals Medical Center</h1>
 </div>
 
-<!-- ================= ADD PATIENT ================= -->
+<!-- ================= ADD / EDIT PATIENT ================= -->
 <div class="card">
-  <h3>Add Patient</h3>
+  <h3 id="formTitle">Add Patient</h3>
 
   <input id="nic" placeholder="National ID (NIC)">
   <input id="name" placeholder="Name">
@@ -25,13 +25,13 @@
   <input id="phone" placeholder="Phone">
   <textarea id="diagnosis" placeholder="Diagnosis"></textarea>
 
-  <button onclick="addPatient()">Save</button>
+  <button onclick="savePatient()">Save</button>
+  <button onclick="cancelEdit()" style="display:none;" id="cancelBtn">Cancel</button>
 </div>
 
 <!-- ================= SEARCH ================= -->
 <div class="card">
   <h3>Search by NIC</h3>
-
   <input id="searchNic" placeholder="Enter NIC">
   <button onclick="searchByNIC()">Search</button>
 </div>
@@ -55,11 +55,10 @@
         <th>Address</th>
         <th>Diagnosis</th>
         <th>Created At</th>
+        <th>Actions</th>
       </tr>
     </thead>
-    <tbody id="patients">
-      <!-- Data loaded by script.js -->
-    </tbody>
+    <tbody id="patients"></tbody>
   </table>
 </div>
 
