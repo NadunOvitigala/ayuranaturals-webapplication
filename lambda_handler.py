@@ -7,7 +7,6 @@ from decimal import Decimal
 dynamodb = boto3.resource("dynamodb")
 table = dynamodb.Table("AyuraNaturalsPatients")
 
-# ---------------- DECIMAL FIX ----------------
 def decimal_to_native(obj):
     if isinstance(obj, list):
         return [decimal_to_native(i) for i in obj]
@@ -17,9 +16,9 @@ def decimal_to_native(obj):
         return int(obj) if obj % 1 == 0 else float(obj)
     return obj
 
-def response(status, body):
+def response(code, body):
     return {
-        "statusCode": status,
+        "statusCode": code,
         "headers": {
             "Access-Control-Allow-Origin": "*",
             "Content-Type": "application/json"
@@ -27,116 +26,90 @@ def response(status, body):
         "body": json.dumps(decimal_to_native(body))
     }
 
-# ---------------- MAIN HANDLER ----------------
 def lambda_handler(event, context):
     method = event["httpMethod"]
     params = event.get("queryStringParameters") or {}
 
-    try:
-        if method == "POST":
-            return create_patient(event)
+    if method == "POST":
+        return create(event)
+    if method == "PUT":
+        return update(event)
+    if method == "GET":
+        if "nic" in params:
+            return search(params["nic"])
+        return list_all()
+    if method == "DELETE":
+        return delete(params.get("nic"))
 
-        if method == "PUT":
-            return update_patient(event)
+    return response(400, {"message": "Invalid request"})
 
-        if method == "GET":
-            if "nic" in params:
-                return search_by_nic(params["nic"])
-            return list_patients()
-
-        if method == "DELETE":
-            if "nic" not in params:
-                return response(400, {"message": "NIC is required"})
-            return delete_by_nic(params["nic"])
-
-        return response(400, {"message": "Invalid request"})
-
-    except Exception as e:
-        return response(500, {"error": str(e)})
-
-# ---------------- CREATE ----------------
-def create_patient(event):
-    data = json.loads(event["body"])
-
+def create(event):
+    d = json.loads(event["body"])
     item = {
         "patient_id": str(uuid.uuid4()),
-        "nic": data["nic"],
-        "name": data["name"],
-        "age": int(data["age"]),
-        "gender": data["gender"],
-        "phone": data["phone"],
-        "address": data.get("address", ""),
-        "diagnosis": data.get("diagnosis", ""),
+        "nic": d["nic"],
+        "name": d["name"],
+        "age": int(d["age"]),
+        "gender": d["gender"],
+        "phone": d["phone"],
+        "address": d.get("address",""),
+        "diagnosis": d.get("diagnosis",""),
+        "treatment": d.get("treatment",""),
+        "drug": d.get("drug",""),
         "created_at": datetime.utcnow().isoformat()
     }
-
     table.put_item(Item=item)
     return response(201, item)
 
-# ---------------- LIST ALL ----------------
-def list_patients():
-    res = table.scan()
-    return response(200, res.get("Items", []))
+def list_all():
+    return response(200, table.scan()["Items"])
 
-# ---------------- SEARCH BY NIC ----------------
-def search_by_nic(nic):
+def search(nic):
     res = table.scan(
         FilterExpression="nic = :n",
         ExpressionAttributeValues={":n": nic}
     )
-    return response(200, res.get("Items", []))
+    return response(200, res["Items"])
 
-# ---------------- UPDATE ----------------
-def update_patient(event):
-    data = json.loads(event["body"])
-
+def update(event):
+    d = json.loads(event["body"])
     res = table.scan(
         FilterExpression="nic = :n",
-        ExpressionAttributeValues={":n": data["nic"]}
+        ExpressionAttributeValues={":n": d["nic"]}
     )
-
     if not res["Items"]:
-        return response(404, {"message": "Patient not found"})
+        return response(404, {"message": "Not found"})
 
-    patient_id = res["Items"][0]["patient_id"]
+    pid = res["Items"][0]["patient_id"]
 
     table.update_item(
-        Key={"patient_id": patient_id},
+        Key={"patient_id": pid},
         UpdateExpression="""
-            SET #n=:name,
-                age=:age,
-                gender=:gender,
-                phone=:phone,
-                address=:address,
-                diagnosis=:diagnosis
+        SET #n=:name, age=:age, gender=:gender, phone=:phone,
+            address=:address, diagnosis=:diagnosis,
+            treatment=:treatment, drug=:drug
         """,
-        ExpressionAttributeNames={
-            "#n": "name"
-        },
+        ExpressionAttributeNames={"#n":"name"},
         ExpressionAttributeValues={
-            ":name": data["name"],
-            ":age": int(data["age"]),
-            ":gender": data["gender"],
-            ":phone": data["phone"],
-            ":address": data.get("address", ""),
-            ":diagnosis": data.get("diagnosis", "")
+            ":name": d["name"],
+            ":age": int(d["age"]),
+            ":gender": d["gender"],
+            ":phone": d["phone"],
+            ":address": d.get("address",""),
+            ":diagnosis": d.get("diagnosis",""),
+            ":treatment": d.get("treatment",""),
+            ":drug": d.get("drug","")
         }
     )
+    return response(200, {"message":"Updated"})
 
-    return response(200, {"message": "Patient updated successfully"})
-
-# ---------------- DELETE ----------------
-def delete_by_nic(nic):
+def delete(nic):
     res = table.scan(
         FilterExpression="nic = :n",
         ExpressionAttributeValues={":n": nic}
     )
-
     if not res["Items"]:
-        return response(404, {"message": "Patient not found"})
+        return response(404, {"message":"Not found"})
 
-    table.delete_item(
-        Key={"patient_id": res["Items"][0]["patient_id"]}
-    )
-
-    return response(200, {"message": "Patient deleted successfully"})
+    table.delete_item(Key={"patient_id": res["Items"][0]["patient_id"]})
+    return response(200, {"message":"Deleted"})

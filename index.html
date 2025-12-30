@@ -20,13 +20,16 @@
   <input id="nic" placeholder="National ID (NIC)">
   <input id="name" placeholder="Name">
   <input id="age" type="number" placeholder="Age">
-  <input id="address" placeholder="Address">
   <input id="gender" placeholder="Gender">
   <input id="phone" placeholder="Phone">
+  <input id="address" placeholder="Address">
+
   <textarea id="diagnosis" placeholder="Diagnosis"></textarea>
+  <textarea id="treatment" placeholder="Treatment"></textarea>
+  <textarea id="drug" placeholder="Drug / Prescription"></textarea>
 
   <button onclick="savePatient()">Save</button>
-  <button onclick="cancelEdit()" style="display:none;" id="cancelBtn">Cancel</button>
+  <button onclick="cancelEdit()" id="cancelBtn" style="display:none;">Cancel</button>
 </div>
 
 <!-- ================= SEARCH ================= -->
@@ -54,6 +57,8 @@
         <th>Phone</th>
         <th>Address</th>
         <th>Diagnosis</th>
+        <th>Treatment</th>
+        <th>Drug</th>
         <th>Created At</th>
         <th>Actions</th>
       </tr>
