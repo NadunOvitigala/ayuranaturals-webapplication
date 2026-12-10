@@ -1,0 +1,13 @@
+{
+  "region": "ap-south-1",
+  "userPoolId": "ap-south-1_TtoBfUP7p",
+  "userPoolClientId": "76elnsu48g3a8a42pk31dnau2e",
+  "apiBase": "https://cv0p11rpl1.execute-api.ap-south-1.amazonaws.com/Prod",
+  "webBucket": "ayuranaturals-portal-web-363018627930",
+  "filesBucket": "ayuranaturals-portal-files-363018627930",
+  "customersTable": "AyuraNaturalsCustomers",
+  "billsTable": "AyuraNaturalsBills",
+  "distributionId": "E2C76D89TCR2MF",
+  "siteUrl": "https://d3twxrb2lgigp0.cloudfront.net",
+  "adminEmail": "nadunovitigala@gmail.com"
+}
