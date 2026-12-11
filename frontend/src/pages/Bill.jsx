@@ -269,7 +269,7 @@ export default function Bill() {
             {customer?.fullName}
           </Typography>
           <Typography color="text.secondary">
-            {[customer?.phoneNumber, customer?.nic && `NIC ${customer.nic}`, invoiceNo].filter(Boolean).join(" · ")}
+            {[customer?.customerCode, customer?.phoneNumber, customer?.nic && `NIC ${customer.nic}`, invoiceNo].filter(Boolean).join(" · ")}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} alignItems="flex-start">

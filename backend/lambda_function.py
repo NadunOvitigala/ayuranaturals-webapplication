@@ -166,6 +166,45 @@ def customer_from_body(body, existing=None):
     return item, None
 
 
+CODE_START = 1001
+
+
+def code_number(value):
+    number = digits(value)
+    if not number:
+        return 0
+    try:
+        return int(number)
+    except ValueError:
+        return 0
+
+
+def format_customer_code(number):
+    return f"AN-{number}"
+
+
+def next_customer_code(items):
+    highest = CODE_START - 1
+    for item in items:
+        highest = max(highest, code_number(item.get("customerCode")))
+    return format_customer_code(highest + 1)
+
+
+def assign_missing_codes(items):
+    missing = [item for item in items if not str(item.get("customerCode") or "").strip()]
+    if not missing:
+        return items
+    missing.sort(key=lambda item: item.get("createdAt") or "")
+    number = CODE_START - 1
+    for item in items:
+        number = max(number, code_number(item.get("customerCode")))
+    for item in missing:
+        number += 1
+        item["customerCode"] = format_customer_code(number)
+        customers().put_item(Item=to_dynamo(item))
+    return items
+
+
 def find_nic(nic, exclude_id=None):
     needle = nic.strip().lower()
     if not needle:
@@ -179,7 +218,7 @@ def find_nic(nic, exclude_id=None):
 
 
 def list_customers(_event, _body):
-    items = scan_all(customers())
+    items = assign_missing_codes(scan_all(customers()))
     items.sort(key=lambda item: item.get("createdAt") or "", reverse=True)
     return response(200, {"customers": items})
 
@@ -191,6 +230,9 @@ def get_or_list(event, _body):
     item = customers().get_item(Key={"customerId": customer_id}).get("Item")
     if not item:
         return response(404, {"message": "Customer not found"})
+    if not str(item.get("customerCode") or "").strip():
+        assign_missing_codes(scan_all(customers()))
+        item = customers().get_item(Key={"customerId": customer_id}).get("Item")
     return response(200, {"customer": item})
 
 
@@ -199,7 +241,9 @@ def create_customer(_event, body):
     if error:
         return response(400, {"message": error})
     stamp = now_lk()
+    existing_items = assign_missing_codes(scan_all(customers()))
     item["customerId"] = str(uuid.uuid4())
+    item["customerCode"] = next_customer_code(existing_items)
     item["addedDate"] = stamp.strftime("%Y-%m-%d")
     item["createdAt"] = stamp.isoformat()
     item["updatedAt"] = stamp.isoformat()
@@ -218,6 +262,7 @@ def update_customer(_event, body):
     if error:
         return response(400, {"message": error})
     item["customerId"] = customer_id
+    item["customerCode"] = existing.get("customerCode") or next_customer_code(scan_all(customers()))
     item["addedDate"] = existing.get("addedDate") or now_lk().strftime("%Y-%m-%d")
     item["createdAt"] = existing.get("createdAt") or now_lk().isoformat()
     item["updatedAt"] = now_lk().isoformat()
@@ -231,9 +276,10 @@ def search_customers(_event, body):
     if not query:
         return list_customers(_event, body)
     matches = []
-    for item in scan_all(customers()):
+    for item in assign_missing_codes(scan_all(customers())):
         haystack = " ".join(
             [
+                str(item.get("customerCode") or ""),
                 str(item.get("fullName") or ""),
                 str(item.get("phoneNumber") or ""),
                 str(item.get("email") or ""),

@@ -61,6 +61,7 @@ export function printInvoice({ customer, invoiceNo, rows, payments, totals }) {
 <body>
   <header>
     <div>
+      <img src="${window.location.origin}/logo-mark.png" alt="" width="72" height="72" />
       <h1>${esc(BRAND.name)}</h1>
       <p class="muted">${esc(BRAND.tagline)}</p>
       <p class="muted">${esc(BRAND.phone)} · ${esc(BRAND.websiteLabel)}</p>
@@ -73,6 +74,7 @@ export function printInvoice({ customer, invoiceNo, rows, payments, totals }) {
   <h2>Customer</h2>
   <p><strong>${esc(customer?.fullName)}</strong></p>
   <p class="muted">${esc(customer?.phoneNumber || "")}</p>
+  <p class="muted">${customer?.customerCode ? `Customer ID ${esc(customer.customerCode)}` : ""}</p>
   <p class="muted">${customer?.nic ? `NIC ${esc(customer.nic)}` : ""}</p>
   <p class="muted">${esc(customer?.address || "")}</p>
   <h2>Charges</h2>

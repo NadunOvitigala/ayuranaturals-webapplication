@@ -120,7 +120,7 @@ export default function Customers() {
       } else {
         const created = await createCustomer(values);
         setSuccess({
-          message: `${created.customer.fullName} was added.`,
+          message: `${created.customer.fullName} was added. Customer ID ${created.customer.customerCode}.`,
           customerId: created.customer.customerId,
         });
       }
@@ -166,7 +166,7 @@ export default function Customers() {
       <TextField
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search by name, phone, NIC, or email"
+        placeholder="Search by customer ID, name, phone, NIC, or email"
         fullWidth
         InputProps={{
           startAdornment: (
@@ -205,7 +205,7 @@ export default function Customers() {
               {query.trim() ? "No customers match that search." : "No customers yet."}
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-              {query.trim() ? "Try a name, phone number, or NIC." : "Add a customer to record a visit or a product sale."}
+              {query.trim() ? "Try a customer ID, name, phone number, or NIC." : "Add a customer to record a visit or a product sale."}
             </Typography>
             {!query.trim() && (
               <Button variant="contained" onClick={openCreate}>
@@ -219,6 +219,7 @@ export default function Customers() {
               <Table>
                 <TableHead>
                   <TableRow>
+                    <TableCell>Customer ID</TableCell>
                     <TableCell>Name</TableCell>
                     <TableCell>NIC</TableCell>
                     <TableCell>Age</TableCell>
@@ -231,6 +232,7 @@ export default function Customers() {
                 <TableBody>
                   {rows.map((row) => (
                     <TableRow key={row.customer.customerId} hover>
+                      <TableCell sx={{ fontWeight: 700 }}>{row.customer.customerCode || "—"}</TableCell>
                       <TableCell>
                         <Button
                           sx={{ p: 0, minHeight: 0, justifyContent: "flex-start", fontWeight: 700 }}
@@ -272,7 +274,7 @@ export default function Customers() {
                     <Box>
                       <Typography sx={{ fontWeight: 700 }}>{row.customer.fullName}</Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {row.customer.phoneNumber}
+                        {row.customer.customerCode || "—"} · {row.customer.phoneNumber}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {row.customer.nic || "No NIC"} · Age {row.customer.age ?? "—"} · {formatDate(row.customer.addedDate)}

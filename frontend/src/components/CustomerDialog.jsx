@@ -84,6 +84,9 @@ export default function CustomerDialog({ open, customer, saving, error, onClose,
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {(localError || error) && <Alert severity="error">{localError || error}</Alert>}
+            {customer?.customerCode && (
+              <TextField label="Customer ID" value={customer.customerCode} disabled />
+            )}
             <TextField label="Full name" value={form.fullName} onChange={set("fullName")} required autoFocus />
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <TextField label="National ID (NIC)" value={form.nic} onChange={set("nic")} fullWidth />

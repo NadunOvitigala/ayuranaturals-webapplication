@@ -102,7 +102,7 @@ export default function Login({ onLogin }) {
           background: `linear-gradient(160deg, ${BRAND_COLORS.navy} 0%, ${BRAND_COLORS.navyLight} 48%, ${BRAND_COLORS.primaryDark} 100%)`,
         }}
       >
-        <Logo light />
+        <Logo full />
         <Box>
           <Typography variant="overline" sx={{ letterSpacing: "0.16em", color: "rgba(244,250,246,0.7)" }}>
             Staff portal
@@ -141,7 +141,7 @@ export default function Login({ onLogin }) {
       <Box sx={{ flex: 0.9, display: "flex", alignItems: "center", justifyContent: "center", p: { xs: 2.5, md: 6 } }}>
         <Box component="form" onSubmit={submit} sx={{ width: "100%", maxWidth: 420 }}>
           <Box sx={{ display: { xs: "block", md: "none" }, mb: 3 }}>
-            <Logo />
+            <Logo full compact />
           </Box>
           <Typography variant="h4" sx={{ fontSize: { xs: "1.8rem", md: "2rem" } }}>
             Sign in
